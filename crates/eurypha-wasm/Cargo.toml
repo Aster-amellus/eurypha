@@ -1,0 +1,19 @@
+[package]
+name = "eurypha-wasm"
+description = "WebAssembly bindings for Eurypha."
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+eurypha-protocol = { path = "../eurypha-protocol" }
+serde_json.workspace = true
+wasm-bindgen.workspace = true

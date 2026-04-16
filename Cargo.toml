@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/eurypha-core-units",
+    "crates/eurypha-domain",
+    "crates/eurypha-display",
+    "crates/eurypha-optics-analytic",
+    "crates/eurypha-optics-wave",
+    "crates/eurypha-psychophysics",
+    "crates/eurypha-solver",
+    "crates/eurypha-qc",
+    "crates/eurypha-protocol",
+    "crates/eurypha-ffi",
+    "crates/eurypha-wasm",
+    "apps/eurypha-cli",
+    "apps/eurypha-web-lab",
+    "apps/eurypha-android",
+    "apps/eurypha-ios",
+]
+
+[workspace.package]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.85"
+version = "0.1.0"
+
+[workspace.dependencies]
+serde = { version = "1.0.217", features = ["derive"] }
+serde_json = "1.0.135"
+wasm-bindgen = "=0.2.100"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

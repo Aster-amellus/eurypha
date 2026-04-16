@@ -1,0 +1,12 @@
+[package]
+name = "eurypha-ffi"
+description = "FFI boundary for Eurypha."
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+

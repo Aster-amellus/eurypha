@@ -1,0 +1,16 @@
+{
+  "protocol_version": "assessment_report/v1alpha1",
+  "status": "indeterminate",
+  "estimate_map_diopters": -2.0,
+  "estimate_mean_diopters": -2.09,
+  "credible_interval_95_diopters": [
+    -5.25,
+    -1.0
+  ],
+  "posterior_entropy": 2.503,
+  "quality_flags": [
+    "wide_credible_interval"
+  ],
+  "sensor_uncertainty_summary": "manual_display_calibration=true; no_live_sensors=true; baseline_trials=8; far_point_trials=9; distinct_far_point_distances=9; model=eurypha-mvp-se-grid-v1alpha1",
+  "model_version_hash": "0f244f513ada776c"
+}

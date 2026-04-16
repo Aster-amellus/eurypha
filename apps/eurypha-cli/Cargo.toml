@@ -1,0 +1,20 @@
+[package]
+name = "eurypha-cli"
+description = "Command-line entry point for Eurypha."
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "eurypha-cli"
+path = "src/main.rs"
+
+[dependencies]
+eurypha-domain = { path = "../../crates/eurypha-domain" }
+eurypha-protocol = { path = "../../crates/eurypha-protocol" }
+serde_json.workspace = true

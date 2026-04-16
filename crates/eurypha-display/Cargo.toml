@@ -1,0 +1,14 @@
+[package]
+name = "eurypha-display"
+description = "Display geometry and stimulus geometry for Eurypha."
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+eurypha-protocol = { path = "../eurypha-protocol" }

@@ -1,0 +1,16 @@
+[package]
+name = "eurypha-ios"
+description = "iOS adapter shell for Eurypha."
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "eurypha-ios"
+path = "src/main.rs"
+

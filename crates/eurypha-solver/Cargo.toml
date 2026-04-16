@@ -1,0 +1,11 @@
+[package]
+name = "eurypha-solver"
+description = "Posterior solvers for Eurypha."
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true

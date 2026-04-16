@@ -1,0 +1,15 @@
+[package]
+name = "eurypha-protocol"
+description = "Stable protocol types and schemas for Eurypha."
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

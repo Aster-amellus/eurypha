@@ -1,0 +1,7 @@
+[book]
+authors = []
+language = "zh-CN"
+multilingual = false
+src = "src"
+title = "Eurypha Book"
+

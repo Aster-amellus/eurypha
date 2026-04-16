@@ -1,0 +1,19 @@
+[package]
+name = "eurypha-domain"
+description = "Core domain models for Eurypha."
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+eurypha-display = { path = "../eurypha-display" }
+eurypha-optics-analytic = { path = "../eurypha-optics-analytic" }
+eurypha-protocol = { path = "../eurypha-protocol" }
+eurypha-qc = { path = "../eurypha-qc" }
+eurypha-solver = { path = "../eurypha-solver" }
+serde_json.workspace = true
