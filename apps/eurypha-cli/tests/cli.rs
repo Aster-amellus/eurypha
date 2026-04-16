@@ -17,7 +17,7 @@ fn workspace_root() -> PathBuf {
 
 #[test]
 fn analyze_outputs_report_json() {
-    let fixture = workspace_root().join("fixtures/smoke/baseline-far-point-trial-log.json");
+    let fixture = workspace_root().join("fixtures/smoke/baseline-far-point-ok-trial-log.json");
     let output = Command::new(env!("CARGO_BIN_EXE_eurypha-cli"))
         .arg("analyze")
         .arg(&fixture)
@@ -32,6 +32,7 @@ fn analyze_outputs_report_json() {
     let report: AssessmentReportV1Alpha1 =
         serde_json::from_slice(&output.stdout).expect("parse report");
     assert!(report.estimate_map_diopters.is_some());
+    assert_eq!(report.status, eurypha_protocol::AssessmentStatusV1Alpha1::Ok);
 }
 
 #[test]

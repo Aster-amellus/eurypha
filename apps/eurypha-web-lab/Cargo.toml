@@ -1,11 +1,12 @@
 [package]
 name = "eurypha-web-lab"
-description = "Browser research client shell for Eurypha."
+description = "Tauri desktop research client for Eurypha."
 edition.workspace = true
 license.workspace = true
 publish = false
 rust-version.workspace = true
 version.workspace = true
+build = "build.rs"
 
 [lints]
 workspace = true
@@ -18,3 +19,7 @@ path = "src/main.rs"
 eurypha-domain = { path = "../../crates/eurypha-domain" }
 eurypha-protocol = { path = "../../crates/eurypha-protocol" }
 serde_json.workspace = true
+tauri = { version = "2" }
+
+[build-dependencies]
+tauri-build = { version = "2" }

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Eurypha Lab</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <div class="ambient ambient--aurora"></div>
+    <div class="ambient ambient--mesh"></div>
+    <main class="shell">
+      <header class="topbar" data-tauri-drag-region>
+        <div class="eyebrow">Eurypha Lab</div>
+        <div class="topbar__meta">
+          <span class="pill pill--glass">Tauri Desktop</span>
+          <span class="pill pill--glass">Baseline + Far Point</span>
+        </div>
+      </header>
+
+      <section class="hero">
+        <article class="hero-card">
+          <p class="kicker">Sensor-assisted subjective refraction</p>
+          <h1>Modern desktop shell for the MVP analysis loop.</h1>
+          <p class="hero-copy">
+            Load the positive or QC demo, inspect the raw trial log, then run the same Rust
+            analysis pipeline without leaving the desktop app.
+          </p>
+          <div class="hero-actions">
+            <button id="load-positive" class="button button--primary" type="button">Load Positive Demo</button>
+            <button id="load-qc" class="button button--secondary" type="button">Load QC Demo</button>
+            <button id="analyze" class="button button--ghost" type="button">Analyze JSON</button>
+          </div>
+        </article>
+
+        <article class="hero-card hero-card--aside">
+          <div class="legend">
+            <span class="legend__swatch legend__swatch--ok"></span>
+            <div>
+              <h2>Healthy-path result</h2>
+              <p>The positive fixture is tuned to return a confident SE estimate with no QC flags.</p>
+            </div>
+          </div>
+          <div class="legend">
+            <span class="legend__swatch legend__swatch--warn"></span>
+            <div>
+              <h2>QC fallback result</h2>
+              <p>The negative fixture stays in the app as a deliberate wide-interval counterexample.</p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <article class="panel panel--report">
+          <div class="panel__header">
+            <div>
+              <p class="panel__eyebrow">Assessment</p>
+              <h2>Current Report</h2>
+            </div>
+            <div id="report-origin" class="panel__badge">Waiting for backend</div>
+          </div>
+          <div id="report-shell" class="report-shell">
+            <div class="skeleton skeleton--title"></div>
+            <div class="skeleton-grid">
+              <div class="skeleton skeleton--metric"></div>
+              <div class="skeleton skeleton--metric"></div>
+              <div class="skeleton skeleton--metric"></div>
+              <div class="skeleton skeleton--metric"></div>
+            </div>
+            <div class="skeleton skeleton--body"></div>
+          </div>
+        </article>
+
+        <article class="panel panel--editor">
+          <div class="panel__header">
+            <div>
+              <p class="panel__eyebrow">Trial Log</p>
+              <h2>Editable JSON</h2>
+            </div>
+            <div id="editor-status" class="panel__badge">Ready</div>
+          </div>
+          <label class="visually-hidden" for="trial-log">Trial log JSON</label>
+          <textarea id="trial-log" spellcheck="false"></textarea>
+          <p class="panel__hint">
+            The backend expects `TrialLogV1Alpha1`. Invalid payloads stay in-app and render as structured errors.
+          </p>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

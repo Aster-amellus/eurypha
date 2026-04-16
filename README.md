@@ -12,18 +12,23 @@ This repository is organized as a Cargo workspace with:
 
 ## macOS MVP
 
-The current MVP covers the shortest viable baseline-acuity + far-point loop.
+The current MVP covers the shortest viable baseline-acuity + far-point loop with a Tauri desktop shell on macOS.
 
 Recommended macOS path:
 
 1. `bash scripts/bootstrap-web-toolchain.sh`
 2. `bash scripts/smoke-macos.sh`
-3. `cargo run -p eurypha-cli -- analyze fixtures/smoke/baseline-far-point-trial-log.json`
-4. `cargo run -p eurypha-web-lab -- serve 4010`
+3. `cargo run -p eurypha-cli -- analyze fixtures/smoke/baseline-far-point-ok-trial-log.json`
+4. `cargo run -p eurypha-web-lab`
+
+Fixtures:
+
+- `fixtures/smoke/baseline-far-point-ok-trial-log.json` is the positive demo path and should produce `status = ok`.
+- `fixtures/smoke/baseline-far-point-trial-log.json` remains as an indeterminate QC example with a wide credible interval.
 
 Stable entry points:
 
 - `cargo run -p eurypha-cli -- analyze <trial-log.json>`
 - `cargo run -p eurypha-cli -- smoke-demo`
-- `cargo run -p eurypha-web-lab -- serve [port]`
+- `cargo run -p eurypha-web-lab`
 - `cargo run -p eurypha-web-lab -- smoke`

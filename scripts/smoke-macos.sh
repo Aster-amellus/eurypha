@@ -14,16 +14,6 @@ unset https_proxy
 unset HTTP_PROXY
 unset HTTPS_PROXY
 
-if ! rustup target list --installed | grep -q '^wasm32-unknown-unknown$'; then
-  echo "missing wasm32-unknown-unknown target; run bash scripts/bootstrap-web-toolchain.sh first" >&2
-  exit 1
-fi
-
-if ! command -v wasm-bindgen >/dev/null 2>&1; then
-  echo "missing wasm-bindgen; run bash scripts/bootstrap-web-toolchain.sh first" >&2
-  exit 1
-fi
-
 cargo test --workspace
 cargo run -p eurypha-cli -- smoke-demo
 cargo run -p eurypha-web-lab -- smoke

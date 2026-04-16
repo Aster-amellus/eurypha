@@ -1,0 +1,55 @@
+{
+  "protocol_version": "trial_log/v1alpha1",
+  "eye": "right",
+  "display_calibration": {
+    "pitch_x_mm": 0.252,
+    "pitch_y_mm": 0.252,
+    "active_width_px": 2560,
+    "active_height_px": 1664,
+    "zoom_factor": 1.0,
+    "orientation": "landscape",
+    "luminance_mode": "locked_medium"
+  },
+  "blocks": [
+    {
+      "kind": "baseline_acuity",
+      "stimulus": "tumbling_e_4afc",
+      "trials": [
+        { "correct": true },
+        { "correct": true },
+        { "correct": true },
+        { "correct": true },
+        { "correct": true },
+        { "correct": true },
+        { "correct": false },
+        { "correct": true }
+      ]
+    },
+    {
+      "kind": "far_point",
+      "stimulus": "tumbling_e_4afc",
+      "trials": [
+        { "viewing_distance_m": 0.33, "correct": false },
+        { "viewing_distance_m": 0.33, "correct": false },
+        { "viewing_distance_m": 0.35, "correct": false },
+        { "viewing_distance_m": 0.35, "correct": false },
+        { "viewing_distance_m": 0.38, "correct": false },
+        { "viewing_distance_m": 0.38, "correct": false },
+        { "viewing_distance_m": 0.40, "correct": false },
+        { "viewing_distance_m": 0.40, "correct": false },
+        { "viewing_distance_m": 0.48, "correct": true },
+        { "viewing_distance_m": 0.48, "correct": true },
+        { "viewing_distance_m": 0.50, "correct": true },
+        { "viewing_distance_m": 0.50, "correct": true },
+        { "viewing_distance_m": 0.52, "correct": true },
+        { "viewing_distance_m": 0.52, "correct": true },
+        { "viewing_distance_m": 0.70, "correct": false },
+        { "viewing_distance_m": 0.70, "correct": false },
+        { "viewing_distance_m": 0.75, "correct": false },
+        { "viewing_distance_m": 0.75, "correct": false },
+        { "viewing_distance_m": 0.80, "correct": false },
+        { "viewing_distance_m": 0.80, "correct": false }
+      ]
+    }
+  ]
+}

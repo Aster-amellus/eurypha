@@ -44,16 +44,17 @@ pub fn analyze_trial_log(log: &TrialLogV1Alpha1) -> Result<AssessmentReportV1Alp
         ));
     }
 
-    let baseline = evaluate_baseline(log.baseline_block());
-    let far_point = evaluate_far_point(log.far_point_block());
+    let baseline_block = log.baseline_block()?;
+    let far_point_block = log.far_point_block()?;
+    let baseline = evaluate_baseline(baseline_block);
+    let far_point = evaluate_far_point(far_point_block)?;
     let has_valid_display_calibration =
         is_display_calibration_valid(log.display_calibration.as_ref());
     let should_compute_estimate =
         has_valid_display_calibration && baseline.passed && far_point.has_sufficient_data;
 
     let posterior = if should_compute_estimate {
-        let far_point_block = log
-            .far_point_block()
+        let far_point_block = far_point_block
             .ok_or_else(|| "missing far-point block after validation".to_string())?;
         Some(run_solver(far_point_block)?)
     } else {
@@ -126,15 +127,16 @@ pub fn evaluate_baseline(block: Option<&BaselineAcuityBlockV1Alpha1>) -> Baselin
     }
 }
 
-pub fn evaluate_far_point(block: Option<&FarPointBlockV1Alpha1>) -> FarPointSummary {
+pub fn evaluate_far_point(block: Option<&FarPointBlockV1Alpha1>) -> Result<FarPointSummary, String> {
     let Some(block) = block else {
-        return FarPointSummary {
+        return Ok(FarPointSummary {
             trial_count: 0,
             distinct_distances: 0,
             has_sufficient_data: false,
-        };
+        });
     };
     validate_stimulus(block.stimulus).expect("far-point stimulus must be supported");
+    validate_far_point_trials(block)?;
 
     let trial_count = block.trials.len();
     let distinct_distances = block
@@ -143,12 +145,12 @@ pub fn evaluate_far_point(block: Option<&FarPointBlockV1Alpha1>) -> FarPointSumm
         .map(|trial| (trial.viewing_distance_m * 1000.0).round() as i64)
         .collect::<BTreeSet<_>>()
         .len();
-    FarPointSummary {
+    Ok(FarPointSummary {
         trial_count,
         distinct_distances,
         has_sufficient_data: trial_count >= MIN_FAR_POINT_TRIALS
             && distinct_distances >= MIN_FAR_POINT_DISTANCES,
-    }
+    })
 }
 
 fn run_solver(
@@ -157,33 +159,43 @@ fn run_solver(
     let grid = diopter_grid();
     let log_weights = grid
         .iter()
-        .map(|grid_diopters| {
-            ACCOMMODATION_PRIOR
+        .map(|grid_diopters| -> Result<f64, String> {
+            Ok(ACCOMMODATION_PRIOR
                 .iter()
-                .map(|(accommodation_bias_diopters, prior_weight)| {
-                    prior_weight.ln()
-                        + block
+                .map(
+                    |(accommodation_bias_diopters, prior_weight)| -> Result<f64, String> {
+                        let trial_log_likelihood = block
                             .trials
                             .iter()
-                            .map(|trial| {
+                            .try_fold(0.0, |accumulator, trial| {
                                 let probability = far_point_correct_probability(
                                     *grid_diopters,
                                     *accommodation_bias_diopters,
                                     trial.viewing_distance_m,
                                 )
+                                .map_err(|error| {
+                                    format!(
+                                        "invalid far-point trial at distance {} m: {error}",
+                                        trial.viewing_distance_m
+                                    )
+                                })?
                                 .clamp(1e-6, 1.0 - 1e-6);
-                                if trial.correct {
+                                let likelihood = if trial.correct {
                                     probability.ln()
                                 } else {
                                     (1.0 - probability).ln()
-                                }
-                            })
-                            .sum::<f64>()
-                })
+                                };
+                                Ok::<f64, String>(accumulator + likelihood)
+                            })?;
+                        Ok(prior_weight.ln() + trial_log_likelihood)
+                    },
+                )
+                .collect::<Result<Vec<_>, _>>()?
+                .into_iter()
                 .reduce(logsumexp_pair)
-                .unwrap_or(f64::NEG_INFINITY)
+                .unwrap_or(f64::NEG_INFINITY))
         })
-        .collect::<Vec<_>>();
+        .collect::<Result<Vec<_>, _>>()?;
     solve_grid_posterior(&grid, &log_weights)
 }
 
@@ -191,6 +203,18 @@ fn validate_stimulus(stimulus: StimulusKindV1Alpha1) -> Result<(), String> {
     match stimulus {
         StimulusKindV1Alpha1::TumblingE4afc => Ok(()),
     }
+}
+
+fn validate_far_point_trials(block: &FarPointBlockV1Alpha1) -> Result<(), String> {
+    for (index, trial) in block.trials.iter().enumerate() {
+        if !trial.viewing_distance_m.is_finite() || trial.viewing_distance_m <= 0.0 {
+            return Err(format!(
+                "far_point trial {index} has non-positive or non-finite viewing_distance_m: {}",
+                trial.viewing_distance_m
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn diopter_grid() -> Vec<f64> {
@@ -240,8 +264,8 @@ pub fn demo_fixture_paths() -> (std::path::PathBuf, std::path::PathBuf) {
         .nth(2)
         .expect("workspace root");
     (
-        workspace_root.join("fixtures/smoke/baseline-far-point-trial-log.json"),
-        workspace_root.join("fixtures/smoke/baseline-far-point-report.json"),
+        workspace_root.join("fixtures/smoke/baseline-far-point-ok-trial-log.json"),
+        workspace_root.join("fixtures/smoke/baseline-far-point-ok-report.json"),
     )
 }
 
@@ -313,7 +337,11 @@ mod tests {
                 5
             ],
         };
-        assert!(!evaluate_far_point(Some(&block)).has_sufficient_data);
+        assert!(
+            !evaluate_far_point(Some(&block))
+                .expect("valid far-point block")
+                .has_sufficient_data
+        );
     }
 
     #[test]
@@ -415,5 +443,116 @@ mod tests {
         let report = analyze_trial_log(&log).expect("report");
         assert!(report.estimate_map_diopters.is_some());
         assert!(report.credible_interval_95_diopters.is_some());
+    }
+
+    #[test]
+    fn analysis_rejects_invalid_far_point_distance() {
+        let log = TrialLogV1Alpha1 {
+            protocol_version: TRIAL_LOG_PROTOCOL_VERSION.to_string(),
+            eye: "right".to_string(),
+            display_calibration: Some(calibration()),
+            blocks: vec![
+                TrialBlockV1Alpha1::BaselineAcuity(BaselineAcuityBlockV1Alpha1 {
+                    stimulus: StimulusKindV1Alpha1::TumblingE4afc,
+                    trials: vec![BaselineAcuityTrialV1Alpha1 { correct: true }; 8],
+                }),
+                TrialBlockV1Alpha1::FarPoint(FarPointBlockV1Alpha1 {
+                    stimulus: StimulusKindV1Alpha1::TumblingE4afc,
+                    trials: vec![
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.45,
+                            correct: true,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.0,
+                            correct: false,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.55,
+                            correct: true,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.60,
+                            correct: false,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.65,
+                            correct: false,
+                        },
+                    ],
+                }),
+            ],
+        };
+
+        let error = analyze_trial_log(&log).expect_err("invalid distance must fail");
+        assert!(error.contains("non-positive or non-finite viewing_distance_m"));
+    }
+
+    #[test]
+    fn analysis_rejects_repeated_far_point_blocks() {
+        let log = TrialLogV1Alpha1 {
+            protocol_version: TRIAL_LOG_PROTOCOL_VERSION.to_string(),
+            eye: "right".to_string(),
+            display_calibration: Some(calibration()),
+            blocks: vec![
+                TrialBlockV1Alpha1::BaselineAcuity(BaselineAcuityBlockV1Alpha1 {
+                    stimulus: StimulusKindV1Alpha1::TumblingE4afc,
+                    trials: vec![BaselineAcuityTrialV1Alpha1 { correct: true }; 8],
+                }),
+                TrialBlockV1Alpha1::FarPoint(FarPointBlockV1Alpha1 {
+                    stimulus: StimulusKindV1Alpha1::TumblingE4afc,
+                    trials: vec![
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.45,
+                            correct: true,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.50,
+                            correct: true,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.55,
+                            correct: false,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.60,
+                            correct: false,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.65,
+                            correct: false,
+                        },
+                    ],
+                }),
+                TrialBlockV1Alpha1::FarPoint(FarPointBlockV1Alpha1 {
+                    stimulus: StimulusKindV1Alpha1::TumblingE4afc,
+                    trials: vec![
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.70,
+                            correct: false,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.75,
+                            correct: false,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.80,
+                            correct: false,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.85,
+                            correct: false,
+                        },
+                        FarPointTrialV1Alpha1 {
+                            viewing_distance_m: 0.90,
+                            correct: false,
+                        },
+                    ],
+                }),
+            ],
+        };
+
+        let error = analyze_trial_log(&log).expect_err("duplicate block must fail");
+        assert!(error.contains("multiple far_point blocks"));
     }
 }

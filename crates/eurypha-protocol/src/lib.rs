@@ -117,18 +117,28 @@ impl TrialLogV1Alpha1 {
         serde_json::to_string_pretty(self)
     }
 
-    pub fn baseline_block(&self) -> Option<&BaselineAcuityBlockV1Alpha1> {
-        self.blocks.iter().find_map(|block| match block {
+    pub fn baseline_block(&self) -> Result<Option<&BaselineAcuityBlockV1Alpha1>, String> {
+        let mut blocks = self.blocks.iter().filter_map(|block| match block {
             TrialBlockV1Alpha1::BaselineAcuity(block) => Some(block),
             TrialBlockV1Alpha1::FarPoint(_) => None,
-        })
+        });
+        let first = blocks.next();
+        if blocks.next().is_some() {
+            return Err("trial log contains multiple baseline_acuity blocks".to_string());
+        }
+        Ok(first)
     }
 
-    pub fn far_point_block(&self) -> Option<&FarPointBlockV1Alpha1> {
-        self.blocks.iter().find_map(|block| match block {
+    pub fn far_point_block(&self) -> Result<Option<&FarPointBlockV1Alpha1>, String> {
+        let mut blocks = self.blocks.iter().filter_map(|block| match block {
             TrialBlockV1Alpha1::BaselineAcuity(_) => None,
             TrialBlockV1Alpha1::FarPoint(block) => Some(block),
-        })
+        });
+        let first = blocks.next();
+        if blocks.next().is_some() {
+            return Err("trial log contains multiple far_point blocks".to_string());
+        }
+        Ok(first)
     }
 }
 
@@ -192,5 +202,55 @@ mod tests {
     fn stable_hash_is_deterministic() {
         assert_eq!(stable_model_version_hash(), stable_model_version_hash());
         assert_eq!(stable_model_version_hash().len(), 16);
+    }
+
+    #[test]
+    fn repeated_baseline_blocks_are_rejected() {
+        let log = TrialLogV1Alpha1 {
+            protocol_version: TRIAL_LOG_PROTOCOL_VERSION.to_string(),
+            eye: "right".to_string(),
+            display_calibration: None,
+            blocks: vec![
+                TrialBlockV1Alpha1::BaselineAcuity(BaselineAcuityBlockV1Alpha1 {
+                    stimulus: StimulusKindV1Alpha1::TumblingE4afc,
+                    trials: vec![BaselineAcuityTrialV1Alpha1 { correct: true }; 8],
+                }),
+                TrialBlockV1Alpha1::BaselineAcuity(BaselineAcuityBlockV1Alpha1 {
+                    stimulus: StimulusKindV1Alpha1::TumblingE4afc,
+                    trials: vec![BaselineAcuityTrialV1Alpha1 { correct: true }; 8],
+                }),
+            ],
+        };
+
+        let error = log.baseline_block().expect_err("duplicate block must fail");
+        assert!(error.contains("multiple baseline_acuity blocks"));
+    }
+
+    #[test]
+    fn repeated_far_point_blocks_are_rejected() {
+        let log = TrialLogV1Alpha1 {
+            protocol_version: TRIAL_LOG_PROTOCOL_VERSION.to_string(),
+            eye: "right".to_string(),
+            display_calibration: None,
+            blocks: vec![
+                TrialBlockV1Alpha1::FarPoint(FarPointBlockV1Alpha1 {
+                    stimulus: StimulusKindV1Alpha1::TumblingE4afc,
+                    trials: vec![FarPointTrialV1Alpha1 {
+                        viewing_distance_m: 0.5,
+                        correct: true,
+                    }],
+                }),
+                TrialBlockV1Alpha1::FarPoint(FarPointBlockV1Alpha1 {
+                    stimulus: StimulusKindV1Alpha1::TumblingE4afc,
+                    trials: vec![FarPointTrialV1Alpha1 {
+                        viewing_distance_m: 0.55,
+                        correct: false,
+                    }],
+                }),
+            ],
+        };
+
+        let error = log.far_point_block().expect_err("duplicate block must fail");
+        assert!(error.contains("multiple far_point blocks"));
     }
 }
